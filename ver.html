@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Execução dos exercícios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap">
+<style>
+:root{--paper:#07090e;--card:#10141d;--ink:#f2f5fb;--ink2:#a4adbf;--rule:#232a38;--accent:#a9c8ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Inter Tight",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:radial-gradient(120% 140% at 50% 0%,#16264d 0%,#0a0d16 70%);color:#fff;border-bottom:1px solid var(--rule);padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px))}
+header h1{font-size:26px;font-weight:600;line-height:1.1;margin:4px 0 4px;letter-spacing:-.02em}
+header p{margin:0;color:var(--ink2);font-size:14px}
+main{max-width:720px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+h2{font-size:19px;font-weight:600;margin:24px 0 10px;letter-spacing:-.01em}
+.ex{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:8px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+.ex img{width:96px;height:96px;object-fit:cover;object-position:50% 24%;border-radius:10px;background:#1b1d20;display:block}
+.ex b{display:block;font-size:15px;line-height:1.3}.ex span{display:block;font-size:13px;color:var(--ink2);margin-top:3px}
+.ex.on{border-color:var(--accent)}
+.pl{background:#000;border-radius:14px;overflow:hidden;margin:-2px 0 10px}
+.pl video{display:block;width:100%;max-height:78vh;aspect-ratio:9/16;background:#000}
+.vazio{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px;margin-top:20px;color:var(--ink2)}
+footer{color:var(--ink2);font-size:12.5px;text-align:center;margin-top:26px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1 id="tt">Execução dos exercícios</h1><p>Toque em um exercício para ver o vídeo.</p></header>
+<main id="m"></main>
+<script>
+/* Dois formatos de endereço:
+   novo (curto): ver.html#c=Grupo~0a1b2c|Outro grupo~3d4e  (códigos de 2 letras da lista codigos.json)
+   antigo: ver.html#Grupo~Nome=arquivo,Nome=arquivo|...      (continua funcionando) */
+(function () {
+  var M = document.getElementById('m'), aberto = null, AQUI = null;
+  /* exercício que ainda não tem vídeo neste repositório (fora do indice.json): usa o vídeo anterior */
+  function base(f) { return AQUI && !AQUI[f] ? 'https://anabtech.github.io/videos/' : ''; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) {}
+  function mostrar(grupos) {
+    grupos = grupos.filter(function (g) { return g.ex.length; });
+    if (!grupos.length) { M.innerHTML = '<div class="vazio">Não encontrei os vídeos deste link. Peça o link de novo para o seu treinador.</div>'; return; }
+    M.innerHTML = grupos.map(function (g) {
+      return (g.nome ? '<h2>' + esc(g.nome) + '</h2>' : '') + g.ex.map(function (x) {
+        return '<button class="ex" type="button" data-f="' + x.f + '"><img src="' + base(x.f) + x.f + '.jpg" alt="" loading="lazy"><span><b>' + esc(x.n) + '</b><span>Ver a execução</span></span></button>';
+      }).join('');
+    }).join('');
+    var um = grupos.length === 1 && grupos[0].ex.length === 1 ? M.querySelector('.ex') : null; if (um) abrir(um);
+  }
+  function abrir(b) {
+    if (aberto) { var v0 = aberto.querySelector('video'); if (v0) v0.pause(); aberto.remove(); document.querySelectorAll('.ex.on').forEach(function (x) { x.classList.remove('on'); }); if (aberto.dataset.f === b.dataset.f) { aberto = null; return; } }
+    var d = document.createElement('div'); d.className = 'pl'; d.dataset.f = b.dataset.f;
+    d.innerHTML = '<video controls playsinline autoplay muted loop preload="auto" poster="' + base(b.dataset.f) + b.dataset.f + '.jpg" src="' + base(b.dataset.f) + b.dataset.f + '.mp4"></video>';
+    b.after(d); b.classList.add('on'); aberto = d;
+    var v = d.querySelector('video'); var p = v.play(); if (p && p.catch) p.catch(function () {});
+    setTimeout(function () { b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  }
+  M.addEventListener('click', function (e) { var b = e.target.closest('.ex'); if (b) abrir(b); });
+  M.innerHTML = '<div class="vazio">Carregando…</div>';
+  fetch('indice.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (I) { AQUI = I.videos || null; }).catch(function () {}).then(function () { return fetch('codigos.json', { cache: 'no-cache' }); }).then(function (r) { return r.json(); }).then(function (C) {
+    var L = C.v, por = {}; L.forEach(function (x) { por[x[0]] = x[1]; });
+    /* arquivo que não existe (link cortado ou copiado pela metade): tenta o mais parecido pelo começo do nome */
+    function valida(f) { if (por[f]) return f; if (f.length < 4) return ''; var c = L.filter(function (x) { return x[0].indexOf(f) === 0; }); return c.length === 1 ? c[0][0] : ''; }
+    var grupos;
+    if (/^c=/.test(h)) {
+      grupos = h.slice(2).split('|').map(function (g) { var p = g.split('~'), cods = p.length > 1 ? p[1] : p[0];
+        var ex = (cods.match(/[0-9a-z]{2}/g) || []).map(function (c) { var x = L[parseInt(c, 36)]; return x ? { f: x[0], n: x[1] } : null; }).filter(Boolean);
+        return { nome: p.length > 1 ? p[0] : '', ex: ex }; });
+    } else {
+      grupos = h.split('|').map(function (g) { var p = g.split('~'), lista = (p.length > 1 ? p[1] : p[0]) || '';
+        return { nome: p.length > 1 ? p[0] : '', ex: lista.split(',').map(function (x) { var q = x.split('='), f = valida((q[1] || q[0] || '').trim()); return f ? { n: q.length > 1 ? q[0] : por[f], f: f } : null; }).filter(Boolean) }; });
+    }
+    mostrar(grupos);
+  }).catch(function () { M.innerHTML = '<div class="vazio">Sem internet no momento. Conecte e toque em recarregar.</div>'; });
+})();
+</script>
+</body>
+</html>
